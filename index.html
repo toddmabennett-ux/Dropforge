@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DropForge</title>
+<style>
+    body {
+        background: #ffffff;
+        font-family: monospace;
+        margin: 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #000;
+    }
+
+    /* Header wrapper with lines */
+    .header-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        width: 100%;
+    }
+
+    .header {
+        border: 1px solid #000;
+        padding: 10px 40px;
+        font-size: 24px;
+        letter-spacing: 2px;
+    }
+
+    .version {
+        margin-top: 5px;
+        font-size: 12px;
+        opacity: 0.7;
+    }
+
+    .line {
+        flex: 1;
+        height: 1px;
+        background: #000;
+        transition: background-color 0.2s ease;
+    }
+
+    /* Layout */
+    .container {
+        display: flex;
+        width: 100%;
+        max-width: 1200px;
+        gap: 40px;
+        margin-top: 30px;
+    }
+
+    /* Left card */
+    .card {
+        width: 300px;
+        border: 1px solid #000;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        height: fit-content;
+    }
+
+    .dropzone {
+        border: 1px dashed #000;
+        padding: 40px 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .dropzone.dragover {
+        background: #eaeaea;
+    }
+
+    textarea {
+        width: 100%;
+        height: 80px;
+        border: 1px solid #000;
+        padding: 5px;
+        resize: none;
+        font-family: monospace;
+    }
+
+    .number-input {
+        width: 100%;
+        border: 1px solid #000;
+        padding: 8px;
+        font-family: monospace;
+    }
+
+    .execute-btn,
+    .clear-btn {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #000;
+        background: #fff;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    /* Image cascade */
+    .images-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .clear-images-btn {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #000;
+        background: #fff;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .images {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .img-box {
+        border: 1px solid #000;
+        height: 250px;
+        background-size: cover;
+        background-position: center;
+    }
+
+    .fun-btn {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #000;
+    background: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+}
+
+.fun-btn:hover {
+    background: #f0f0f0;
+}
+
+button:hover {
+    background: #f0f0f0;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Header with lines -->
+<div class="header-wrap">
+    <div class="line"></div>
+    <div class="header">DROPFORGE</div>
+    <div class="line"></div>
+</div>
+<div class="version">v0.1 — internal build</div>
+
+<div class="container">
+
+    <!-- Left card -->
+    <div class="card">
+        <div class="dropzone" id="dropzone">Drop LoRA File Here</div>
+        <input type="file" id="fileInput" style="display:none;">
+
+        <textarea id="promptBox" placeholder="Enter prompt here..."></textarea>
+
+        <input type="number" id="imageCount" class="number-input" value="1" min="1" max="10">
+
+        <button class="execute-btn" id="executeBtn">EXECUTE</button>
+        <button class="clear-btn" id="clearDropzoneBtn">CLEAR DROPSITE</button>
+        <button class="clear-images-btn" id="clearImagesBtn">CLEAR IMAGES</button>
+        <button class="fun-btn" id="funBtn">TINT</button>
+    </div>
+
+    <!-- Right cascade -->
+    <div class="images-wrap">
+        <div class="images" id="images"></div>
+    </div>
+
+</div>
+
+<script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const executeBtn = document.getElementById("executeBtn");
+    const clearDropzoneBtn = document.getElementById("clearDropzoneBtn");
+    const clearImagesBtn = document.getElementById("clearImagesBtn");
+    const images = document.getElementById("images");
+    const promptBox = document.getElementById("promptBox");
+    const imageCount = document.getElementById("imageCount");
+
+    let loadedFile = null;
+
+    /* Drag over */
+    dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("dragover");
+    });
+
+    /* Drop file */
+    dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            loadedFile = file;
+            dropzone.textContent = "Loaded: " + file.name;
+        }
+    });
+
+    /* Click to open file dialog */
+    dropzone.addEventListener("click", () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener("change", () => {
+        const file = fileInput.files[0];
+        if (file) {
+            loadedFile = file;
+            dropzone.textContent = "Loaded: " + file.name;
+        }
+    });
+
+      const funBtn = document.getElementById("funBtn");
+
+funBtn.addEventListener("click", () => {
+    const randomColour = `hsl(${Math.floor(Math.random() * 360)}, 80%, 50%)`;
+
+    document.querySelectorAll("*")
+        .forEach(el => {
+            el.style.borderColor = randomColour;
+        });
+
+        // Change the header lines
+    document.querySelectorAll(".line").forEach(el => {
+        el.style.backgroundColor = randomColour;
+    });
+
+});
+
+  /* EXECUTE button */
+executeBtn.addEventListener("click", async () => {
+  if (!loadedFile) {
+    alert("No LoRA file loaded.");
+    return;
+  }
+
+
+
+
+  const prompt = promptBox.value.trim();
+  const count = parseInt(imageCount.value) || 1;
+
+  // First upload the LoRA file
+  const formData = new FormData();
+  formData.append("lora", loadedFile);
+
+  try {
+    const uploadResponse = await fetch("http://localhost:5000/upload", {
+      method: "POST",
+      body: formData
+    });
+
+    const uploadResult = await uploadResponse.json();
+    console.log(uploadResult);
+
+    // Then trigger image generation
+    const generateResponse = await fetch("http://localhost:5000/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, count })
+    });
+
+    const generateResult = await generateResponse.json();
+    console.log(generateResult);
+
+if (generateResult.success) {
+    images.innerHTML = "";
+
+    generateResult.images.forEach(src => {
+        const box = document.createElement("div");
+        box.className = "img-box";
+        box.style.backgroundImage = `url(${src})`;
+        images.appendChild(box);
+    });
+
+} else {
+    alert("Generation failed: " + generateResult.error);
+}
+
+} catch (err) {
+    console.error("Error:", err);
+    alert("Something went wrong during upload or generation.");
+}
+});
+
+
+
+
+    /* Clear dropzone */
+    clearDropzoneBtn.addEventListener("click", () => {
+        loadedFile = null;
+        dropzone.textContent = "Drop LoRA File Here";
+    });
+
+    /* Clear images */
+    clearImagesBtn.addEventListener("click", () => {
+        images.innerHTML = "";
+    });
+</script>
+
+</body>
+</html>
